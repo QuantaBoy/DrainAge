@@ -3,9 +3,9 @@
 **SIH 2025 · Problem Statement SIH26085 · Team Tech Sprints**
 
 > ### 🔴 Live prototype: **https://street-level-flood-forecasting.vercel.app**
-> 💻 Latest code: **https://github.com/QuantaBoy/DrainAge**
+> 💻 Code: this repository, **https://github.com/QuantaBoy/DrainAge**
 >
-> This repository is an earlier snapshot, and the link in our submitted PPT points to that earlier build.
+> The link in our submitted PPT points to an earlier build.
 > **Please use the live prototype above: it is the latest, complete version.**
 
 ---
