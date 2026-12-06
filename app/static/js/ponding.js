@@ -50,6 +50,9 @@ function depthsAt(props, step) {
 
 // ─── Panel ─────────────────────────────────────────────────────────────────────
 
+// Which forecast the live rain came from: the trained model, or Open-Meteo when it is down.
+const rainBy = (data) => (/ConvLSTM/.test(data.rain.source || "") ? "the ConvLSTM model" : "Open-Meteo");
+
 const pondingUi = (() => {
     const container = el("div", "flood-panel");
     const header = el("div", "panel-head");
@@ -107,7 +110,7 @@ function showMode(data) {
         : `SCENARIO · ${data.rain.rain_mm_h[0]} mm/h`);
     pondingUi.mode.className = `mode-badge ${live ? "live" : "scenario"}`;
     pondingUi.mode.textContent = live
-        ? "LIVE FORECAST · rain from Open-Meteo, next 3 h"
+        ? `LIVE FORECAST · rain from ${rainBy(data)}, next 3 h`
         : `SCENARIO · ${data.rain.rain_mm_h[0]} mm/h held for 3 h · hypothetical, not a forecast`;
     if (live) {
         scenarioBanner.remove();
@@ -694,7 +697,7 @@ function publishPondingRain() {
     if (data.rain.mode === "scenario") {
         publishRain(data.rain.rain_mm_h[step], `Flood nowcast scenario, ${when} (hypothetical)`, "scenario");
     } else {
-        publishRain(data.rain.rain_mm_h[step], `Flood nowcast forecast, ${when} (Open-Meteo)`, "forecast");
+        publishRain(data.rain.rain_mm_h[step], `Flood nowcast forecast, ${when} (${rainBy(data)})`, "forecast");
     }
 }
 

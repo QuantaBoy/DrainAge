@@ -1171,6 +1171,7 @@ body.map-page { padding: 0; height: 100vh; height: 100dvh; overflow: hidden; }
 .model-details { font-size: .82rem; color: var(--muted); }
 .model-details p { margin: 0 0 .6rem; }
 .model-details .note { padding: .55rem .7rem; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); }
+.about-links { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
 .about-links a { color: var(--accent-ink); font-weight: 700; }
 
 /* ─── Phone: the panel becomes a bottom sheet, the tabs a bottom bar ─── */
@@ -1461,7 +1462,7 @@ select, .sheet .drain-label select { font-weight: 500 !important; }
 
 /* Narrower screens: search folds to its icon (opening over the bar when used), the
    Guide keeps only its icon, then the numbers drop their words (tooltips keep them). */
-@media (max-width: 74rem) {
+@media (max-width: 90rem) {
     .top-search { width: 2.3rem; height: 2.3rem; }
     .top-search input { position: absolute; right: 0; top: 0; width: 2.3rem; padding-right: 0 !important; cursor: pointer; }
     .top-search input::placeholder { color: transparent; }
@@ -1470,7 +1471,7 @@ select, .sheet .drain-label select { font-weight: 500 !important; }
     .guide-open span { display: none; }
     .guide-open { width: 2.3rem; padding: 0; justify-content: center; }
 }
-@media (max-width: 66rem) {
+@media (max-width: 80rem) {
     .kpi small { display: none; }
     .kpi { padding: .32rem .6rem; }
     .kpi b::after { content: ""; display: inline-block; width: .45rem; height: .45rem; margin-left: .35rem;
@@ -2043,3 +2044,57 @@ select, .sheet .drain-label select { font-weight: 500 !important; }
 @media (max-width: 40rem) {
     .model-tiles { grid-template-columns: 1fr; }
 }
+
+/* Mid-width screens (tablets, small laptops): the language picker and the page links
+   take room the live numbers need, so the brand keeps only its mark and the
+   least-read number (manholes) goes; its count is still in the Alerts tab. */
+@media (max-width: 80rem) and (min-width: 48.01rem) {
+    .kpi.manholes { display: none; }
+}
+@media (max-width: 72rem) and (min-width: 48.01rem) {
+    .shell .brand-name { display: none; }
+    .shell .topbar { gap: .6rem; }
+    .shell .nav { padding-right: .6rem; }
+}
+@media (max-width: 60rem) and (min-width: 48.01rem) {
+    .shell .nav a { padding-left: .45rem; padding-right: .45rem; }
+    .kpi { padding: .32rem .45rem; }
+}
+@media (max-width: 57rem) and (min-width: 48.01rem) {
+    .shell .brand-mark { display: none; }
+    .shell .nav a { font-size: .8rem; padding-left: .35rem; padding-right: .35rem; }
+    .shell .nav { padding-right: .4rem; }
+    #mode-pill { font-size: .62rem; padding-left: .5rem; padding-right: .5rem; letter-spacing: 0; }
+    .shell .topbar { gap: .4rem; }
+    .kpi b { font-size: .9rem; }
+}
+@media (max-width: 23rem) {
+    #mode-pill { font-size: .6rem; padding-left: .45rem; padding-right: .45rem; letter-spacing: 0; }
+    .kpi b { font-size: .88rem; }
+}
+@media (max-width: 26rem) {
+    .kpi { padding: .2rem .4rem; }
+    .kpi small { font-size: .56rem; }
+}
+
+/* Tamil words run about twice as long as English: the numbers keep their colour dots
+   and tooltips instead of words, and the brand name goes first when the bar is full. */
+:lang(ta) .kpi small { display: none; }
+:lang(ta) .kpi b::after { content: ""; display: inline-block; width: .45rem; height: .45rem; margin-left: .35rem;
+                          border-radius: 50%; vertical-align: .1em; background: currentColor; opacity: .8; }
+@media (max-width: 90rem) { :lang(ta) .shell .brand-name { display: none; } }
+@media (max-width: 66rem) and (min-width: 48.01rem) {
+    :lang(ta) .shell .nav a { font-size: .76rem; padding-left: .3rem; padding-right: .3rem; }
+}
+@media (max-width: 48rem) {
+    :lang(ta) .kpi { padding: .15rem .35rem; }
+    :lang(ta) #mode-pill { font-size: .6rem; padding-left: .45rem; padding-right: .45rem; letter-spacing: 0; }
+}
+@media (max-width: 57rem) and (min-width: 48.01rem) {
+    :lang(ta) .shell .nav a { font-size: .7rem; padding-left: .22rem; padding-right: .22rem; }
+    :lang(ta) .kpi { padding: .32rem .32rem; }
+    :lang(ta) .kpi b::after { margin-left: .2rem; }
+    :lang(ta) .shell .topbar { gap: .25rem; }
+    :lang(ta) .status { gap: .3rem; }
+}
+@media (max-width: 23rem) { :lang(ta) .kpi b { font-size: .82rem; } }

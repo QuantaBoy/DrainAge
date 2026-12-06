@@ -14,7 +14,7 @@ const DEPTH_BANDS = [
 
 // Rainfall choices: the live feed, or a rate held for 3 hours.
 const SCENARIO_RATES = [
-    ["", "Live forecast (Open-Meteo)"],
+    ["", "Live forecast"],
     ...[15, 30, 60, 100].map((rate) =>
         [String(rate), `Scenario: ${rate} mm/h for 3 h (${rate * 3} mm total)`]),
 ];
