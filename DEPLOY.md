@@ -9,11 +9,10 @@
 - **Vercel** (`vercel.json`, `main.py`) serves the pages and the light requests (rain,
   weather, geocoding, drains), runs the safe-route search on the published road depths,
   and sends the heavy requests to GitHub Pages (`app/snapshot.py`).
-- The schedule asks for every 30 minutes, but GitHub's free scheduler skips most of those:
-  gaps of 11 to 17 hours were seen in December 2026. For a forecast that stays current, have an
-  outside timer (cron-job.org, free) start the workflow:
-  `POST https://api.github.com/repos/QuantaBoy/DrainAge/actions/workflows/snapshot.yml/dispatches`,
-  body `{"ref":"main"}`, with a fine-grained token limited to this repository, Actions: read and write.
+- GitHub's free scheduler skips most scheduled runs (gaps of 11 to 17 hours were seen in
+  December 2026), so each run starts the next one, about every 50 minutes. The pause is the
+  wait timer of the `forecast-timer` environment: Settings > Environments > forecast-timer >
+  Wait timer, 40 minutes. Without it the chain stops after one run, with a warning in the log.
 - Limits: a live forecast covers 3 hours, and the dashboard marks it out of date after that; it is city-wide at the city centre's
   rain (zone, ward and a picked place do not change it). The first route after a quiet
   spell takes a few seconds while Vercel loads the street graph.

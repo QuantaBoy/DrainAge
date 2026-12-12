@@ -4,8 +4,8 @@ name: Flood forecast snapshot
 
 on:
   schedule:
-    # Off the hour, when GitHub's queue is shorter. It still skips most runs: an outside
-    # timer starts the rest through workflow_dispatch (DEPLOY.md).
+    # GitHub skips most of these, so the `next` job below keeps the runs coming; this
+    # only restarts the chain if it ever breaks.
     - cron: "11,41 * * * *"
   push:
     branches: [main]
@@ -16,12 +16,12 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: snapshot
-  cancel-in-progress: false
-
 jobs:
   snapshot:
+    # On the job, not the workflow: a run waiting in `next` must not hold up a new one.
+    concurrency:
+      group: snapshot
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment:
@@ -47,3 +47,34 @@ jobs:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v5
+
+  # Starts the next run. The wait is the `forecast-timer` environment's own wait timer
+  # (repository Settings > Environments, 40 minutes), which holds no runner meanwhile.
+  next:
+    needs: snapshot
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: forecast-timer
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          # Without the wait timer this would loop without a pause: stop instead.
+          started=$(gh run view "$GITHUB_RUN_ID" --json startedAt --jq .startedAt)
+          waited=$(( ($(date +%s) - $(date -d "$started" +%s)) / 60 ))
+          if [ "$waited" -lt 35 ]; then
+            echo "::warning::Only $waited min since this run began: set a 40 minute wait timer on the forecast-timer environment."
+            exit 0
+          fi
+          # One chain only: a newer run (a push, the schedule) carries it on.
+          latest=$(gh run list --workflow snapshot.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          if [ "$latest" != "$GITHUB_RUN_ID" ]; then
+            echo "Run $latest is newer and starts the next one."
+            exit 0
+          fi
+          gh workflow run snapshot.yml --ref main
