@@ -2,14 +2,19 @@
 
 ## Current setup: free, always on, no server
 
-- **GitHub Actions** (`.github/workflows/snapshot.yml`) runs the flood engine every 30
-  minutes and publishes its answers on **GitHub Pages** (https://quantaboy.github.io/DrainAge):
+- **GitHub Actions** (`.github/workflows/snapshot.yml`) runs the flood engine on a
+  schedule and publishes its answers on **GitHub Pages** (https://quantaboy.github.io/DrainAge):
   the live forecast and every what-if storm, the elevation layer, streets and waterways,
   and the water depth on every road for each storm, drain condition and departure time.
 - **Vercel** (`vercel.json`, `main.py`) serves the pages and the light requests (rain,
   weather, geocoding, drains), runs the safe-route search on the published road depths,
   and sends the heavy requests to GitHub Pages (`app/snapshot.py`).
-- Limits: the forecast is up to 30 minutes old; it is city-wide at the city centre's
+- The schedule asks for every 30 minutes, but GitHub's free scheduler skips most of those:
+  gaps of 11 to 17 hours were seen in December 2026. For a forecast that stays current, have an
+  outside timer (cron-job.org, free) start the workflow:
+  `POST https://api.github.com/repos/QuantaBoy/DrainAge/actions/workflows/snapshot.yml/dispatches`,
+  body `{"ref":"main"}`, with a fine-grained token limited to this repository, Actions: read and write.
+- Limits: a live forecast covers 3 hours, and the dashboard marks it out of date after that; it is city-wide at the city centre's
   rain (zone, ward and a picked place do not change it). The first route after a quiet
   spell takes a few seconds while Vercel loads the street graph.
 - Redeploy Vercel after code changes: `npx vercel deploy --prod --yes` from the repo root.

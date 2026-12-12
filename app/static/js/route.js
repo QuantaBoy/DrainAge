@@ -189,6 +189,9 @@ async function findRoute() {
 
 const lineOf = (geometry) => geometry.coordinates.map(([lon, lat]) => [lat, lon]);
 
+// A run covers 3 hours from the hour before it was published: past 2 hours, too little is left.
+const STALE_RUN_MS = 2 * 3600 * 1000;
+
 function drawRoute(data, start, end) {
     routeLayer.clearLayers();
     const safe = data.safe_route;
@@ -227,9 +230,13 @@ function drawRoute(data, start, end) {
     const w = data.trip_window;
     const when = w.from_clock ? `${w.from_clock}–${w.to_clock}` : `+${w.from_min} to +${w.to_min} min`;
     const lines = [];
+    // Published road depths (app/snapshot.py) are as old as the run that made them.
+    const run = data.rain.flood_run_at;
+    const stale = run && Date.now() - Date.parse(run) > STALE_RUN_MS;
     const mode = data.rain.mode === "scenario" ? "Scenario (hypothetical rain)" : "Live forecast";
-    lines.push(el("div", `mode-badge ${data.rain.mode === "scenario" ? "scenario" : "live"}`,
-        `${mode} · water on the roads ${when}`));
+    lines.push(el("div", `mode-badge ${data.rain.mode === "scenario" || stale ? "scenario" : "live"}`,
+        stale ? `OUT OF DATE · flood depths are from ${dayOf(run)}, ${clockOf(run)}. This route may not avoid today's water.`
+            : run ? `${mode} · flood depths from the ${clockOf(run)} run` : `${mode} · water on the roads ${when}`));
     if (safe) {
         const card = el("div", "route-card safe");
         card.innerHTML = `<b>Flood-safe route</b> · ${safe.length_km} km · ~${safe.minutes} min

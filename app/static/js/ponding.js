@@ -53,6 +53,14 @@ function depthsAt(props, step) {
 // Which forecast the live rain came from: the trained model, or Open-Meteo when it is down.
 const rainBy = (data) => (/ConvLSTM/.test(data.rain.source || "") ? "the ConvLSTM model" : "Open-Meteo");
 
+// The live forecast is published on a schedule that can slip by hours. Once its last
+// step has passed it says nothing about now, and nothing here may call it live.
+const lastEnd = (data) => data.rain.ends.at(-1);
+const expired = (data) => data.rain.mode === "live" && Date.parse(`${lastEnd(data)}:00+05:30`) < Date.now();
+const clockOf = (iso) => iso.slice(11, 16);
+const dayOf = (iso) => new Date(`${iso.slice(0, 10)}T00:00:00Z`)
+    .toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
 const pondingUi = (() => {
     const container = el("div", "flood-panel");
     const header = el("div", "panel-head");
@@ -104,23 +112,28 @@ scenarioBanner.onAdd = () => el("div", "scenario-banner");
 
 function showMode(data) {
     const live = data.rain.mode === "live";
-    const started = data.rain.ends?.[0] ? data.rain.ends[0].slice(11, 16) : null;
-    window.shell?.mode(live ? "live" : "scenario", live
-        ? `LIVE${started ? ` · from ${started}` : ""}`
+    const old = expired(data);
+    const started = data.rain.ends?.[0] ? clockOf(data.rain.ends[0]) : null;
+    pondingState.shownExpired = old;
+    window.shell?.mode(old ? "error" : live ? "live" : "scenario", old
+        ? `OUT OF DATE · ended ${clockOf(lastEnd(data))}`
+        : live ? `LIVE${started ? ` · from ${started}` : ""}`
         : `SCENARIO · ${data.rain.rain_mm_h[0]} mm/h`);
-    pondingUi.mode.className = `mode-badge ${live ? "live" : "scenario"}`;
-    pondingUi.mode.textContent = live
-        ? `LIVE FORECAST · rain from ${rainBy(data)}, next 3 h`
+    pondingUi.mode.className = `mode-badge ${live && !old ? "live" : "scenario"}`;
+    pondingUi.mode.textContent = old
+        ? `OUT OF DATE · this forecast ended ${dayOf(lastEnd(data))}, ${clockOf(lastEnd(data))}`
+        : live ? `LIVE FORECAST · rain from ${rainBy(data)}, next 3 h`
         : `SCENARIO · ${data.rain.rain_mm_h[0]} mm/h held for 3 h · hypothetical, not a forecast`;
-    if (live) {
+    if (live && !old) {
         scenarioBanner.remove();
     } else {
         scenarioBanner.addTo(map);
-        scenarioBanner.getContainer().textContent =
-            `SCENARIO: ${data.rain.rain_mm_h[0]} mm/h for 3 h. Hypothetical rain, not a forecast.`;
+        scenarioBanner.getContainer().textContent = old
+            ? `OUT OF DATE: this forecast ended ${dayOf(lastEnd(data))}, ${clockOf(lastEnd(data))}.`
+            : `SCENARIO: ${data.rain.rain_mm_h[0]} mm/h for 3 h. Hypothetical rain, not a forecast.`;
     }
     const kind = live ? "forecast" : "scenario";
-    streetTable.title.textContent = live ? "Streets · next 3 hours" : `Streets · ${data.rain.rain_mm_h[0]} mm/h what-if`;
+    streetTable.title.textContent = old ? "Streets · last forecast" : live ? "Streets · next 3 hours" : `Streets · ${data.rain.rain_mm_h[0]} mm/h what-if`;
     pondingState.kind = kind;
 }
 
@@ -438,7 +451,8 @@ function drawPonding() {
     pondingUi.clock.textContent = `${clock || "+" + minute + " min"}${clock ? ` · +${minute} min` : ""}`;
     pondingUi.rainNow.textContent = `Rain ${data.rain.rain_mm_h[step]} mm/h`;
     const counts = data.per_step[step];
-    window.shell?.kpis({ wet: counts.wet, blocked: counts.impassable, manholes: surcharging });
+    // An ended forecast has no count for now.
+    window.shell?.kpis(expired(data) ? {} : { wet: counts.wet, blocked: counts.impassable, manholes: surcharging });
     const stat = (label, value) => {
         const row = el("div", "stat");
         row.append(el("span", "", label), el("b", "", value));
@@ -555,6 +569,10 @@ function drawAlerts() {
         return box;
     };
 
+    if (expired(data)) {
+        pondingUi.alerts.replaceChildren(statusCard(data, named));
+        return;
+    }
     pondingUi.alerts.replaceChildren(
         statusCard(data, named),
         section(`Going under in the next 30 minutes`, soon.map((r) => item(r,
@@ -571,14 +589,21 @@ function drawAlerts() {
 // The answer first: is anything flooding, and how bad. Then the one useful next step.
 function statusCard(data, named) {
     const live = !pondingUi.rain.value;
-    const span = live ? "in the next 3 hours" : "in this storm";
+    const old = expired(data);
+    const span = live ? `before ${clockOf(lastEnd(data))}` : "in this storm";
     const flooded = named.filter((r) => r.max_depth_cm >= data.thresholds.reported_cm);
     const card = el("section", "status-card");
-    if (!flooded.length) {
+    if (old) {
+        card.classList.add("warn");
+        card.append(el("h3", "", "The live forecast is out of date"),
+            el("p", "", `It ended ${dayOf(lastEnd(data))}, ${clockOf(lastEnd(data))}, and says nothing about now. ` +
+                "A new one is on its way; what-if storms still work."));
+    } else if (!flooded.length) {
         card.classList.add("calm");
         card.append(el("h3", "", `No street flooding expected ${span}`),
-            el("p", "", `${data.rain.total_mm} mm of rain ${live ? "forecast" : "in total"}. ` +
-                "The forecast updates every 30 minutes."));
+            el("p", "", live
+                ? `${data.rain.total_mm} mm of rain forecast, for the 3 hours to ${clockOf(lastEnd(data))}.`
+                : `${data.rain.total_mm} mm of rain in total.`));
     } else {
         const worst = flooded.reduce((a, b) => (b.max_depth_cm > a.max_depth_cm ? b : a));
         const impassable = flooded.filter((r) => r.max_depth_cm >= data.thresholds.impassable_cm).length;
@@ -593,7 +618,7 @@ function statusCard(data, named) {
                 `Deepest: ${worst.street}, ${worst.max_depth_cm.toFixed(0)} cm.`));
     }
     const actions = el("div", "status-actions");
-    if (live && !flooded.length) {
+    if (live && (old || !flooded.length)) {
         const tryStorm = el("button", "status-cta", "See what a 60 mm/h storm would do");
         tryStorm.type = "button";
         tryStorm.addEventListener("click", () => {
@@ -663,9 +688,12 @@ async function loadPonding() {
     pondingState.data = data;
     pondingState.shown = 300;
     showMode(data);
-    // Start at the first step anything is under water, so the map is not blank.
+    // Start at the first step anything is under water, so the map is not blank; a live
+    // forecast never starts before the present.
     const firstWet = data.per_step.findIndex((s) => s.wet > 0);
-    pondingState.step = Math.max(0, firstWet);
+    const present = data.rain.mode === "live" && !expired(data)
+        ? data.rain.ends.findIndex((end) => Date.parse(`${end}:00+05:30`) >= Date.now()) : 0;
+    pondingState.step = Math.max(0, firstWet, present);
     pondingUi.slider.max = String(data.rain.rain_mm_h.length - 1);
     pondingUi.slider.value = String(pondingState.step);
     pondingUi.note.textContent = data.stretches
@@ -761,6 +789,13 @@ pondingLayer.addTo(map);
 setInterval(() => {
     if (map.hasLayer(pondingLayer) && !pondingUi.rain.value && !pondingState.timer) loadPonding();
 }, 15 * 60 * 1000);
+// A page left open must notice the minute its forecast ends.
+setInterval(() => {
+    const data = pondingState.data;
+    if (!data || !map.hasLayer(pondingLayer) || expired(data) === pondingState.shownExpired) return;
+    showMode(data);
+    drawPonding();
+}, 60 * 1000);
 
 // Zooming redraws: line widths follow the zoom, and manholes come and go at MANHOLE_ZOOM.
 map.on("zoomend", () => { if (pondingState.data && map.hasLayer(pondingLayer)) drawPonding(); });

@@ -142,7 +142,8 @@ def plan_route(start: tuple[float, float], end: tuple[float, float], leave_in_mi
     return {
         "from": {"lat": start[0], "lon": start[1], "snapped_m": round(source_off, 0)},
         "to": {"lat": end[0], "lon": end[1], "snapped_m": round(target_off, 0)},
-        "rain": {key: rain[key] for key in ("mode", "source", "total_mm")},
+        # flood_run_at: when the road depths were computed, if not for this request.
+        "rain": {key: rain.get(key) for key in ("mode", "source", "total_mm", "flood_run_at")},
         "drain_condition": drain_condition,
         "trip_window": {
             "from_min": (first + 1) * step_min,

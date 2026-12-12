@@ -78,8 +78,9 @@ SCS-CN runoff ──► 2D surface zones (DEM, 30 m) ◄──► 1D drain graph
 Street depth every 5 min, 0–3 h ──► Alerts · What-if · Flood-safe routing (A* / Dijkstra)
 ```
 
-**Hosting (free, always on):** GitHub Actions runs the model every 30 minutes and publishes forecasts
-and route data to GitHub Pages. The website runs on Vercel (FastAPI).
+**Hosting (free, always on):** GitHub Actions runs the model on a schedule and publishes forecasts
+and route data to GitHub Pages. The website runs on Vercel (FastAPI). GitHub's free scheduler can run
+hours late; when the last live forecast has ended, the dashboard says it is out of date instead of live.
 
 **Stack:** Python, FastAPI, NumPy/SciPy, PyTorch (training only), Leaflet, GitHub Actions, Vercel.
 

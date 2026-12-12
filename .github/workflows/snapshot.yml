@@ -1,10 +1,12 @@
-# Runs the flood engine every half hour and publishes its answers on GitHub Pages,
+# Runs the flood engine and publishes its answers on GitHub Pages,
 # where the Vercel site reads them (app/snapshot.py). Free for a public repository.
 name: Flood forecast snapshot
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    # Off the hour, when GitHub's queue is shorter. It still skips most runs: an outside
+    # timer starts the rest through workflow_dispatch (DEPLOY.md).
+    - cron: "11,41 * * * *"
   push:
     branches: [main]
   workflow_dispatch:
